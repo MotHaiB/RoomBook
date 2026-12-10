@@ -16,7 +16,7 @@ _Cập nhật: 2026-12-10 16:15 · Mốc timeline: 1:00–1:30 (Form đặt phò
 - Nhánh đã push lên `origin/feature/booking-ui` (chưa tạo PR).
 
 **Đang làm**
-- Không có việc dở. Commit `bc7607e` **chưa push**.
+- Không có việc dở. Đã push `feature/booking-ui` (chưa tạo PR).
 
 **Tiếp theo**
 1. S7 trang Trợ lý AI toàn màn hình (tab `/assistant`) – dùng chung logic gửi tin với `ChatWidget`.
