@@ -48,7 +48,7 @@ tests/e2e/          # Playwright
 
 ## Quy tắc code
 - Logic nghiệp vụ để trong `src/lib/` dưới dạng hàm thuần, có unit test (skill `write-tests`).
-- UI chỉ dùng màu/font/spacing của design system trong `tailwind.config` (skill `design-system`). Không hard-code mã màu.
+- UI chỉ dùng token của design system (skill `design-system`). Tailwind v4 nên token nằm trong `@theme` của `src/app/globals.css` (không có `tailwind.config`); bảng màu mặc định đã bị xoá nên chỉ dùng `bg-primary`, `text-text-muted`… Không hard-code mã màu. Quy tắc đầy đủ: `design/guideline.md`, luồng: `design/flows.md`, màn hình: `design/screens.md`, xem token tại `/styleguide`.
 - Không đưa API key vào code. Đọc từ biến môi trường (`ANTHROPIC_API_KEY`); `.env` đã nằm trong `.gitignore`.
 - Giao diện và câu trả lời của chatbot bằng tiếng Việt.
 
