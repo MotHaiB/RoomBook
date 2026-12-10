@@ -17,10 +17,10 @@ _Cập nhật: 2026-12-10 16:20 · Đã xong S1, S2, S3, S4, S7 (bản text) + E
 - Nhánh đã push lên `origin/feature/booking-ui` (chưa tạo PR).
 
 **Đang làm**
-- Không có việc dở. Đã push `feature/booking-ui`; chưa tạo PR.
+- Không có việc dở. Đã mở **PR #2** `feature/booking-ui` → `main` (https://github.com/MotHaiB/RoomBook/pull/2), chờ B review; còn thiếu ảnh chụp trong mô tả PR.
 
 **Tiếp theo**
-1. Tạo PR `feature/booking-ui` → `main` (chạy skill `pre-pr-review`).
+1. B review + merge PR #2; A bổ sung ảnh chụp vào mô tả PR.
 2. Thẻ rich message trong chat (thẻ phòng trống "Xem lịch"/"Đặt", thẻ xác nhận đặt) – **chờ B** trả dữ liệu có cấu trúc.
 3. Nếu còn giờ: S5/S6 huỷ đặt, lọc tiện ích, deploy Vercel.
 
