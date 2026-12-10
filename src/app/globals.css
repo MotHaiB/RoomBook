@@ -79,6 +79,7 @@
   --container-sheet: 560px;
   --container-modal: 520px;
   --container-chat: 400px;
+  --container-thread: 720px; /* cột hội thoại S7 trên desktop */
 
   /* ---------- Motion ---------- */
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
