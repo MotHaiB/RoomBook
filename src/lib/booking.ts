@@ -67,3 +67,22 @@ export function findAvailableRooms(
       !bookings.some((b) => b.roomId === r.id && isOverlapping(b, { start, end })),
   );
 }
+
+export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const LOCAL_ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
+/** Kiểm tra kiểu dữ liệu body của POST /api/bookings. Quy tắc nghiệp vụ do validateBooking xử lý. */
+export function parseNewBooking(body: unknown): { ok: true; booking: NewBooking } | { ok: false; message: string } {
+  if (!body || typeof body !== "object") return { ok: false, message: "Dữ liệu gửi lên không hợp lệ." };
+  const b = body as Record<string, unknown>;
+  if (typeof b.roomId !== "string" || !b.roomId.trim()) return { ok: false, message: "Thiếu mã phòng." };
+  if (typeof b.bookedBy !== "string") return { ok: false, message: "Vui lòng nhập tên người đặt." };
+  if (typeof b.start !== "string" || typeof b.end !== "string" || !LOCAL_ISO_RE.test(b.start) || !LOCAL_ISO_RE.test(b.end))
+    return { ok: false, message: "Thời gian phải có dạng YYYY-MM-DDTHH:mm." };
+  if (typeof b.attendees !== "number" || !Number.isInteger(b.attendees))
+    return { ok: false, message: "Số người phải là số nguyên." };
+  return {
+    ok: true,
+    booking: { roomId: b.roomId.trim(), bookedBy: b.bookedBy.trim(), start: b.start, end: b.end, attendees: b.attendees },
+  };
+}

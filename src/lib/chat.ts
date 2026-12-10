@@ -5,7 +5,7 @@ import type {
   GenerateContentParameters,
   GenerateContentResponse,
 } from "@google/genai";
-import { CLOSE_HOUR, MAX_HOURS, OPEN_HOUR, findAvailableRooms, validateTimeRange } from "./booking";
+import { CLOSE_HOUR, DATE_RE, MAX_HOURS, OPEN_HOUR, findAvailableRooms, validateTimeRange } from "./booking";
 import type { Booking, NewBooking, Room } from "./types";
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -37,7 +37,6 @@ export const TIME_ZONE = "Asia/Ho_Chi_Minh";
 const MAX_TOOL_ROUNDS = 5;
 const FALLBACK_REPLY = "Xin lỗi, mình chưa trả lời được. Bạn thử hỏi lại nhé.";
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
 
 export const toolDeclarations: FunctionDeclaration[] = [
