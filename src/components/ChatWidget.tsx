@@ -111,7 +111,7 @@ export default function ChatWidget() {
                   send();
                 }
               }}
-              placeholder="VD: Mai 14h–16h còn phòng cho 6 người không?"
+              placeholder="Hỏi phòng trống, đặt phòng…"
               className="max-h-24 flex-1 resize-none rounded-card border border-border px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none"
             />
             <button
