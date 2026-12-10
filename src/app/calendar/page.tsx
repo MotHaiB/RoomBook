@@ -1,11 +1,18 @@
-import { StateMessage } from "@/components/ui/StateMessage";
+import { Suspense } from "react";
+import { CalendarView } from "@/components/calendar/CalendarView";
+import { TimeGridSkeleton } from "@/components/calendar/TimeGrid";
 
-// Tạm thời – S2 Lịch theo ngày (design/screens.md) sẽ thay trang này.
+// CalendarView đọc ?date=&room= bằng useSearchParams → bọc Suspense để trang vẫn prerender được khung.
 export default function CalendarPage() {
   return (
-    <main className="mx-auto flex w-full max-w-content flex-col gap-6 px-4 py-6 md:px-6 lg:px-10">
-      <h1 className="text-h1">Lịch đặt phòng</h1>
-      <StateMessage icon="calendar" title="Đang xây dựng" description="Màn hình lịch theo ngày sẽ có ở bước tiếp theo." />
-    </main>
+    <Suspense
+      fallback={
+        <main className="mx-auto w-full max-w-content px-4 py-4 md:px-6 lg:px-10 lg:py-8">
+          <TimeGridSkeleton columns={1} />
+        </main>
+      }
+    >
+      <CalendarView />
+    </Suspense>
   );
 }
