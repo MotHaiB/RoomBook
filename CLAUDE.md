@@ -5,7 +5,7 @@
 ## Stack
 - Next.js (App Router) + TypeScript + Tailwind CSS
 - Dữ liệu: file JSON trong `data/` (đọc/ghi qua `src/lib/store.ts`). Không dùng DB ngoài.
-- Chatbot: Claude API (`@anthropic-ai/sdk`), route `POST /api/chat`, dùng tool use
+- Chatbot: Google Gemini (`@google/genai`), model flash có gói miễn phí (mặc định `gemini-3.8-flash`, đổi bằng `GEMINI_MODEL`), route `POST /api/chat`, dùng function calling
 - Test: Vitest (unit, `tests/unit/`) + Playwright (E2E, `tests/e2e/`)
 - Deploy: Vercel
 
@@ -16,7 +16,10 @@ src/components/     # component UI, chỉ dùng token design system
 src/lib/types.ts    # kiểu dữ liệu dùng chung – KHÔNG đổi khi chưa báo cả nhóm
 src/lib/booking.ts  # logic nghiệp vụ thuần (không I/O): isOverlapping, validateBooking
 src/lib/store.ts    # đọc/ghi data/*.json
+src/lib/chat.ts     # chatbot: system prompt, khai báo tool, vòng lặp function calling (Gemini truyền vào để test giả lập)
+src/components/ChatWidget.tsx # khung chat nổi góc dưới phải, gắn trong layout
 data/rooms.json     # seed 5 phòng
+data/rules.md       # nội quy phòng – tool getRoomRules đọc file này
 tests/unit/         # Vitest
 tests/e2e/          # Playwright
 ```
@@ -32,7 +35,7 @@ tests/e2e/          # Playwright
 | GET | `/api/bookings?date=YYYY-MM-DD` | Lượt đặt trong ngày |
 | POST | `/api/bookings` | Tạo lượt đặt. Trả 409 nếu trùng giờ, 400 nếu dữ liệu sai |
 | DELETE | `/api/bookings/:id` | Huỷ lượt đặt |
-| POST | `/api/chat` | Chatbot. Tools: `findAvailableRooms`, `createBooking`, `getRoomRules` |
+| POST | `/api/chat` | Chatbot (Gemini). Body `{ messages: [{ role: "user"\|"assistant", content }] }` → `{ reply, bookingCreated }`. Tools: `findAvailableRooms`, `createBooking`, `getRoomRules` |
 
 ## Quy tắc nghiệp vụ
 - Giờ mở cửa 07:00–21:00, đặt theo bội số 1 tiếng, tối đa 4 tiếng/lượt.
@@ -48,8 +51,9 @@ tests/e2e/          # Playwright
 
 ## Quy tắc code
 - Logic nghiệp vụ để trong `src/lib/` dưới dạng hàm thuần, có unit test (skill `write-tests`).
-- UI chỉ dùng màu/font/spacing của design system trong `tailwind.config` (skill `design-system`). Không hard-code mã màu.
-- Không đưa API key vào code. Đọc từ biến môi trường (`ANTHROPIC_API_KEY`); `.env` đã nằm trong `.gitignore`.
+- UI chỉ dùng màu/font/spacing của design system (Tailwind v4: token khai báo trong `@theme` ở `src/app/globals.css`) (skill `design-system`). Không hard-code mã màu.
+- Không đưa API key vào code. Đọc từ biến môi trường (`GEMINI_API_KEY`, lấy ở Google AI Studio); `.env` đã nằm trong `.gitignore`.
+- Test chatbot không gọi Gemini thật: truyền client giả vào `runChat` (xem `tests/unit/chat.test.ts`).
 - Giao diện và câu trả lời của chatbot bằng tiếng Việt.
 
 ## Lệnh
