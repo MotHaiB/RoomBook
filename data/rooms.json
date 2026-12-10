@@ -1,0 +1,7 @@
+[
+  { "id": "A101", "name": "Phòng học A101", "capacity": 40, "amenities": ["projector", "whiteboard"] },
+  { "id": "A102", "name": "Phòng học A102", "capacity": 30, "amenities": ["whiteboard"] },
+  { "id": "B201", "name": "Phòng họp nhóm B201", "capacity": 8, "amenities": ["tv", "whiteboard"] },
+  { "id": "B202", "name": "Phòng họp nhóm B202", "capacity": 6, "amenities": ["whiteboard"] },
+  { "id": "LAB1", "name": "Phòng Lab máy tính 1", "capacity": 25, "amenities": ["computers", "projector"] }
+]

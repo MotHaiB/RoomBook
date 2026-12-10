@@ -1,0 +1,24 @@
+# deps & build
+node_modules/
+.next/
+out/
+dist/
+
+# secrets
+.env
+.env.local
+.env.*.local
+
+# Claude / MCP – cấu hình riêng từng máy
+.claude/settings.local.json
+.mcp.local.json
+
+# test output
+test-results/
+playwright-report/
+coverage/
+
+# misc
+.DS_Store
+*.log
+.vercel
