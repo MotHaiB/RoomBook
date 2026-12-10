@@ -2,10 +2,10 @@ import { mockBookings, mockRooms } from "./mock";
 import type { Booking, Room } from "./types";
 
 /**
- * Lớp gọi API phía client. Mặc định dùng mock để làm UI song song với người B.
- * Khi API thật đã merge: đặt NEXT_PUBLIC_USE_MOCK=false trong .env (hoặc xoá nhánh mock).
+ * Lớp gọi API phía client. Mặc định gọi API thật (/api/...).
+ * Đặt NEXT_PUBLIC_USE_MOCK=true trong .env để dùng mock data (src/lib/mock.ts) khi cần làm UI offline.
  */
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
+const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "true";
 const MOCK_DELAY_MS = 400;
 
 export class ApiError extends Error {

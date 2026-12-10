@@ -22,3 +22,6 @@ coverage/
 .DS_Store
 *.log
 .vercel
+
+# Playwright MCP (ảnh chụp, log khi review)
+.playwright-mcp/

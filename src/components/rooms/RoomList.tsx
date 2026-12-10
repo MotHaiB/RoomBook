@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getBookings, getRooms } from "@/lib/api";
+import { vietnamNow } from "@/lib/booking";
 import { formatLongDate } from "@/lib/format";
 import { getSlotStates, toDateKey } from "@/lib/schedule";
 import type { Booking, Room } from "@/lib/types";
@@ -33,7 +34,7 @@ export function RoomList() {
 
   const load = useCallback(async () => {
     try {
-      const now = new Date();
+      const now = vietnamNow(new Date());
       const [rooms, bookings] = await Promise.all([getRooms(), getBookings(toDateKey(now))]);
       setStatus({ kind: "ready", data: { rooms, bookings, now } });
     } catch {

@@ -74,6 +74,9 @@ const PATHS = {
   ),
   refresh: <path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M8 16H3v5" />,
   arrowRight: <path d="M5 12h14M12 5l7 7-7 7" />,
+  arrowLeft: <path d="M19 12H5M12 19l-7-7 7-7" />,
+  x: <path d="M18 6 6 18M6 6l12 12" />,
+  send: <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />,
   search: (
     <>
       <circle cx="11" cy="11" r="7" />
