@@ -45,6 +45,7 @@ tests/e2e/          # Playwright
 - Commit theo Conventional Commits: `feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `chore:`.
 - Trước khi tạo PR: `npm run lint && npm test` phải xanh. Dùng skill `pre-pr-review`.
 - PR nhỏ, mô tả rõ làm gì và cách test.
+- Cuối mỗi phiên / trước khi bàn giao: dùng skill `wrap-up` (kiểm tra, dọn, commit, cập nhật `PROJECT_STATUS.md`, soạn tin nhắn bàn giao).
 
 ## Quy tắc code
 - Logic nghiệp vụ để trong `src/lib/` dưới dạng hàm thuần, có unit test (skill `write-tests`).
