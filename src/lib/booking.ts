@@ -88,7 +88,7 @@ export function validateBooking(
   const pastCheck = validateNotPast(booking.start, now);
   if (!pastCheck.ok) return pastCheck;
 
-  if (booking.attendees < 1 || booking.attendees > room.capacity)
+  if (!Number.isInteger(booking.attendees) || booking.attendees < 1 || booking.attendees > room.capacity)
     return { ok: false, code: "INVALID", message: `Số người phải từ 1 đến ${room.capacity}.` };
 
   const clash = existing.find((b) => b.roomId === booking.roomId && isOverlapping(b, booking));

@@ -131,6 +131,14 @@ describe("executeTool", () => {
     );
     expect(res).toMatchObject({ bookingCreated: false, result: { code: "CONFLICT" } });
   });
+  it("createBooking không lưu khi chatbot thiếu số người", async () => {
+    const { deps, bookings } = fakeDeps();
+    const args: Record<string, unknown> = { ...bookingArgs, confirmed: true };
+    delete args.attendees;
+    const res = await executeTool({ name: "createBooking", args }, deps, NOW);
+    expect(res).toMatchObject({ bookingCreated: false, result: { code: "INVALID" } });
+    expect(bookings).toHaveLength(1);
+  });
   it("getRoomRules trả nội dung nội quy", async () => {
     const { deps } = fakeDeps();
     const { result } = await executeTool({ name: "getRoomRules", args: {} }, deps, NOW);

@@ -51,6 +51,10 @@ describe("validateBooking", () => {
     const r = validateBooking({ ...base, roomId: "B202", attendees: 7, start: "2026-12-11T13:00", end: "2026-12-11T14:00" }, rooms[1], [], NOW);
     expect(r.ok).toBe(false);
   });
+  it.each([NaN, 0, 2.5])("báo lỗi khi số người không hợp lệ (%s)", (attendees) => {
+    const r = validateBooking({ ...base, attendees, start: "2026-12-11T13:00", end: "2026-12-11T14:00" }, room, [], NOW);
+    expect(r.ok).toBe(false);
+  });
   it("báo lỗi khi phòng không tồn tại", () => {
     expect(validateBooking({ ...base, start: "2026-12-11T13:00", end: "2026-12-11T14:00" }, undefined, [], NOW).ok).toBe(false);
   });
