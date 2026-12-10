@@ -1,6 +1,6 @@
 # Trạng thái dự án RoomBook
 
-_Cập nhật: 2026-12-10 15:51 · Mốc timeline: 0:15–1:00 (UI danh sách phòng + lịch) – **đã xong** S1 + S2 với API thật; vẫn **hơi chậm** vì S3 Form đặt phòng (mốc 1:00–1:30) chưa bắt đầu. Nếu thiếu giờ: cắt theo thứ tự bỏ huỷ đặt (S5/S6) → lọc tiện ích → deploy._
+_Cập nhật: 2026-12-10 16:15 · Mốc timeline: 1:00–1:30 (Form đặt phòng) – **đã xong** S3 + S4 + F2/F3 + E2E. Còn lại: S7 trang Trợ lý AI, rồi (nếu còn giờ) S5/S6 huỷ đặt → lọc tiện ích → deploy._
 
 ## Người A – Frontend & Design (`feature/booking-ui`)
 
@@ -11,16 +11,17 @@ _Cập nhật: 2026-12-10 15:51 · Mốc timeline: 0:15–1:00 (UI danh sách ph
 - `6ed4953` **Merge `origin/main` (PR #1 của B)**: giữ token Calm Campus; `ChatWidget` đã đổi sang token mới + icon SVG; trên mobile nút chat nằm trên bottom tab bar; `api.ts` **mặc định gọi API thật** (mock chỉ bật khi `NEXT_PUBLIC_USE_MOCK=true`); S1 tính "hôm nay" bằng `vietnamNow`.
 - `152594e` **S2 Lịch theo ngày** (`/calendar?date=&room=`): dải 7 ngày (CN khoá), chip phòng, chú thích, 14 slot (mobile/tablet) hoặc lưới phòng × giờ (≥1024px), khối liền cho lượt nhiều tiếng, "Của bạn", vạch giờ hiện tại, chọn 1–4 tiếng liền kề, thanh hành động dính đáy; skeleton / lỗi + Thử lại / CN đóng cửa / phòng kín lịch / ngày đã qua; tự tải lại khi chatbot đặt phòng. Logic thuần `nextDays`, `toggleSlot`, `getSlotBlocks` trong `src/lib/schedule.ts` + 14 unit test.
 - Đã chạy thử trên Chromium với API thật ở 375 / 768 / 1280px: S1 tải đúng, khung chat không đè tab bar, S2 hiển thị và chọn slot đúng, giới hạn 4 tiếng báo lỗi đúng, POST trùng giờ trả 409.
+- `bc7607e` **S3 Form đặt phòng + S4 thành công**: `BookingSheet` (bottom sheet mobile / modal 520px desktop) điền sẵn phòng/ngày/giờ từ S2; stepper Số người; tên người đặt nhớ lần trước (`roombook:last-name`); S4 đổi nội dung trong cùng sheet + toast `toast-success`; lưu id vào "Của bạn". **F2** 409 → banner + gợi ý phòng trống + "Chọn giờ khác", lịch tải lại và rung khung trùng. **F3** vượt sức chứa → lỗi + chip phòng đủ chỗ. Component nền mới: `Sheet`, `Field`, `Stepper`, `Toast`. Logic thuần `src/lib/bookingForm.ts` + 21 unit test.
+- `bc7607e` **E2E Playwright** (`playwright.config.ts`, desktop 1280 + Pixel 7): đặt thành công, vượt sức chứa, trùng giờ. Chạy trên `next build && next start -p 3100` (không đụng `next dev`); global-setup sao lưu + làm rỗng `data/bookings.json`, teardown khôi phục. Máy mới cần `npx playwright install chromium`.
 - Nhánh đã push lên `origin/feature/booking-ui` (chưa tạo PR).
 
 **Đang làm**
-- Không có việc dở. Nút **"Đặt phòng"** trên thanh hành động S2 chưa làm gì khi bấm (`TODO(S3)` trong `src/components/calendar/CalendarView.tsx`).
+- Không có việc dở. Commit `bc7607e` **chưa push**.
 
 **Tiếp theo**
-1. S3 Form đặt phòng (`Sheet`, `Field`, `Stepper`, `Toast`) nối `POST /api/bookings`; lưu id vừa tạo bằng `addMyBookingId` (`src/lib/myBookings.ts`); xử lý 409 (F2) và vượt sức chứa (F3).
-2. S4 Đặt thành công + toast.
-3. E2E Playwright: đặt thành công, đặt trùng giờ (testid đã có: `date-strip`, `slot-A101-14`, `open-booking-form`).
-4. S7 trang Trợ lý AI toàn màn hình (tab `/assistant`) – dùng chung logic gửi tin với `ChatWidget`.
+1. S7 trang Trợ lý AI toàn màn hình (tab `/assistant`) – dùng chung logic gửi tin với `ChatWidget`.
+2. Tạo PR `feature/booking-ui` → `main` (chạy skill `pre-pr-review`).
+3. Nếu còn giờ: S5/S6 huỷ đặt, lọc tiện ích, deploy Vercel.
 
 **Vướng mắc / cần người B**
 - `ChatWidget.tsx` đã được A sửa class/vị trí (commit `6ed4953`) – B **pull nhánh này trước khi sửa widget** để tránh xung đột.
@@ -35,14 +36,14 @@ _Mục này do A ghi lại từ lịch sử `origin/main` – B vui lòng cập 
 - API: `GET /api/rooms`, `GET /api/bookings?date=`, `POST /api/bookings`, `DELETE /api/bookings/[id]` + unit test.
 - Chatbot chuyển sang **Gemini** (`@google/genai`), `POST /api/chat` với function calling + `ChatWidget` nổi góc dưới phải.
 
-## Kiểm tra gần nhất (nhánh `feature/booking-ui`, commit `152594e`)
+## Kiểm tra gần nhất (nhánh `feature/booking-ui`, commit `bc7607e`)
 
 | Lệnh | Kết quả |
 |---|---|
 | `npm run lint` | ✅ không lỗi |
-| `npm test` | ✅ 105/105 (5 file) |
-| `npm run build` | ✅ `/`, `/calendar`, `/assistant`, `/styleguide` tĩnh; 4 route API động |
-| `npm run test:e2e` | chưa có test E2E |
+| `npm test` | ✅ 126/126 (6 file) |
+| `npm run build` | ✅ (chạy trong `test:e2e`) |
+| `npm run test:e2e` | ✅ 6/6 (3 test × desktop + mobile) |
 
 ## Thoả thuận giữa hai người
 
