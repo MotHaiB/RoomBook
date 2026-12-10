@@ -17,7 +17,7 @@ _Cập nhật: 2026-12-10 16:20 · Đã xong S1, S2, S3, S4, S7 (bản text) + E
 - Nhánh đã push lên `origin/feature/booking-ui` (chưa tạo PR).
 
 **Đang làm**
-- Không có việc dở. Commit `950bf07` **chưa push**; chưa tạo PR.
+- Không có việc dở. Đã push `feature/booking-ui`; chưa tạo PR.
 
 **Tiếp theo**
 1. Tạo PR `feature/booking-ui` → `main` (chạy skill `pre-pr-review`).
