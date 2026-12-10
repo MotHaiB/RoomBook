@@ -23,3 +23,22 @@ export function addMyBookingId(id: string): void {
     // localStorage bị chặn (chế độ riêng tư) → bỏ qua, chỉ mất nhãn "Của bạn".
   }
 }
+
+const NAME_KEY = "roombook:last-name";
+
+/** Tên người đặt lần trước – điền sẵn ô "Tên người đặt" để khỏi gõ lại. */
+export function getLastBookerName(): string {
+  try {
+    return window.localStorage.getItem(NAME_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function setLastBookerName(name: string): void {
+  try {
+    window.localStorage.setItem(NAME_KEY, name);
+  } catch {
+    // bỏ qua
+  }
+}

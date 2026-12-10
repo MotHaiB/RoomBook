@@ -1,5 +1,5 @@
 import { mockBookings, mockRooms } from "./mock";
-import type { Booking, Room } from "./types";
+import type { Booking, NewBooking, Room } from "./types";
 
 /**
  * Lớp gọi API phía client. Mặc định gọi API thật (/api/...).
@@ -40,4 +40,25 @@ export async function getBookings(dateKey: string): Promise<Booking[]> {
     return mockBookings(dateKey);
   }
   return getJson<Booking[]>(`/api/bookings?date=${encodeURIComponent(dateKey)}`);
+}
+
+let mockSeq = 0;
+
+/** POST /api/bookings. Lỗi 400/409 ném ApiError kèm thông báo tiếng Việt từ server. */
+export async function createBooking(input: NewBooking): Promise<Booking> {
+  if (USE_MOCK) {
+    await wait(MOCK_DELAY_MS);
+    return { ...input, id: `mock-new-${++mockSeq}` };
+  }
+  const res = await fetch("/api/bookings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+    const message = typeof body?.error === "string" ? body.error : `Yêu cầu thất bại (${res.status})`;
+    throw new ApiError(message, res.status);
+  }
+  return res.json() as Promise<Booking>;
 }

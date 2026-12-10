@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { BOOKINGS_CHANGED_EVENT } from "@/components/ChatWidget";
 import { getBookings, getRooms } from "@/lib/api";
 import { DATE_RE, MAX_HOURS, vietnamNow } from "@/lib/booking";
+import type { BookingFormValues } from "@/lib/bookingForm";
 import { amenityLabel } from "@/lib/format";
 import { getMyBookingIds } from "@/lib/myBookings";
 import {
@@ -24,14 +25,14 @@ import { Chip } from "../ui/Chip";
 import { Icon } from "../ui/Icon";
 import { Skeleton } from "../ui/Skeleton";
 import { StateMessage } from "../ui/StateMessage";
+import { Toast } from "../ui/Toast";
+import { BookingSheet } from "./BookingSheet";
 import { DateStrip } from "./DateStrip";
 import { StickyActionBar } from "./StickyActionBar";
 import { TimeGrid, TimeGridSkeleton, type RoomSelection } from "./TimeGrid";
 
 type Status =
-  | { kind: "loading" }
-  | { kind: "error" }
-  | { kind: "ready"; rooms: Room[]; bookings: Booking[]; dateKey: string };
+  { kind: "loading" } | { kind: "error" } | { kind: "ready"; rooms: Room[]; bookings: Booking[]; dateKey: string };
 
 const blockStates = (blocks: SlotBlock[]): SlotState[] =>
   blocks.flatMap((b) =>
@@ -58,6 +59,13 @@ export function CalendarView() {
   const [selection, setSelection] = useState<RoomSelection | null>(null);
   const [hint, setHint] = useState<string | undefined>();
   const [shake, setShake] = useState<{ roomId: string; hour: number } | null>(null);
+  /** Form S3 đang mở: phòng + khung giờ chụp lại lúc bấm "Đặt phòng" (không phụ thuộc selection sau đó). */
+  const [form, setForm] = useState<{
+    rooms: Room[];
+    initial: Pick<BookingFormValues, "roomId" | "dateKey" | "start" | "end">;
+  } | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const hideToast = useCallback(() => setToast(null), []);
 
   // Cập nhật "bây giờ" mỗi phút để vạch giờ hiện tại và slot "Đã qua" luôn đúng.
   useEffect(() => {
@@ -128,14 +136,36 @@ export function CalendarView() {
     if (result.error) setTimeout(() => setShake(null), 400); // rung 300ms rồi bỏ viền đỏ
   };
 
-  // TODO(S3): mở form đặt phòng (bottom sheet / modal) điền sẵn phòng + ngày + giờ đang chọn.
-  const openBookingForm = () => {};
+  const openBookingForm = () => {
+    if (!selection || !ready) return;
+    setForm({
+      rooms: ready.rooms,
+      initial: { roomId: selection.roomId, dateKey, start: selection.start, end: selection.end },
+    });
+  };
+
+  const onBooked = (booking: Booking) => {
+    setToast(`Đã đặt ${booking.roomId} · ${booking.start.slice(11)}–${booking.end.slice(11)}`);
+    setSelection(null);
+    setHint(undefined);
+    void load(dateKey);
+  };
+
+  // F2: khung vừa bị người khác đặt → tải lại lịch, khung bị trùng rung nhẹ.
+  const onConflict = (values: BookingFormValues) => {
+    void load(dateKey);
+    if (values.dateKey === dateKey) {
+      setShake({ roomId: values.roomId, hour: values.start });
+      setTimeout(() => setShake(null), 400);
+    }
+  };
 
   const day = parseDateKey(dateKey);
   const closed = day.getDay() === 0;
   const pastDay = dateKey < todayKey;
   const days = nextDays(parseDateKey(todayKey));
-  const roomFull = !!roomColumn && freeCount(roomColumn.blocks) === 0 && roomColumn.blocks.some((b) => b.kind !== "past");
+  const roomFull =
+    !!roomColumn && freeCount(roomColumn.blocks) === 0 && roomColumn.blocks.some((b) => b.kind !== "past");
   const otherRoom = roomFull ? columns.find((c) => c.room.id !== room?.id && freeCount(c.blocks) > 0)?.room : undefined;
 
   return (
@@ -239,7 +269,20 @@ export function CalendarView() {
         </>
       )}
 
-      {selection && <StickyActionBar selection={selection} hint={hint} onBook={openBookingForm} />}
+      {selection && !form && <StickyActionBar selection={selection} hint={hint} onBook={openBookingForm} />}
+
+      {form && (
+        <BookingSheet
+          rooms={form.rooms}
+          initial={form.initial}
+          now={now}
+          onClose={() => setForm(null)}
+          onBooked={onBooked}
+          onConflict={onConflict}
+        />
+      )}
+
+      {toast && <Toast message={toast} onDone={hideToast} data-testid="toast-success" />}
     </main>
   );
 }
