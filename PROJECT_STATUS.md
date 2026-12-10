@@ -1,6 +1,6 @@
 # Trạng thái dự án RoomBook
 
-_Cập nhật: 2026-12-10 16:15 · Mốc timeline: 1:00–1:30 (Form đặt phòng) – **đã xong** S3 + S4 + F2/F3 + E2E. Còn lại: S7 trang Trợ lý AI, rồi (nếu còn giờ) S5/S6 huỷ đặt → lọc tiện ích → deploy._
+_Cập nhật: 2026-12-10 16:20 · Đã xong S1, S2, S3, S4, S7 (bản text) + E2E. Còn lại: tạo PR → (nếu còn giờ) thẻ rich message trong chat (cần B), S5/S6 huỷ đặt → lọc tiện ích → deploy._
 
 ## Người A – Frontend & Design (`feature/booking-ui`)
 
@@ -13,18 +13,20 @@ _Cập nhật: 2026-12-10 16:15 · Mốc timeline: 1:00–1:30 (Form đặt phò
 - Đã chạy thử trên Chromium với API thật ở 375 / 768 / 1280px: S1 tải đúng, khung chat không đè tab bar, S2 hiển thị và chọn slot đúng, giới hạn 4 tiếng báo lỗi đúng, POST trùng giờ trả 409.
 - `bc7607e` **S3 Form đặt phòng + S4 thành công**: `BookingSheet` (bottom sheet mobile / modal 520px desktop) điền sẵn phòng/ngày/giờ từ S2; stepper Số người; tên người đặt nhớ lần trước (`roombook:last-name`); S4 đổi nội dung trong cùng sheet + toast `toast-success`; lưu id vào "Của bạn". **F2** 409 → banner + gợi ý phòng trống + "Chọn giờ khác", lịch tải lại và rung khung trùng. **F3** vượt sức chứa → lỗi + chip phòng đủ chỗ. Component nền mới: `Sheet`, `Field`, `Stepper`, `Toast`. Logic thuần `src/lib/bookingForm.ts` + 21 unit test.
 - `bc7607e` **E2E Playwright** (`playwright.config.ts`, desktop 1280 + Pixel 7): đặt thành công, vượt sức chứa, trùng giờ. Chạy trên `next build && next start -p 3100` (không đụng `next dev`); global-setup sao lưu + làm rỗng `data/bookings.json`, teardown khôi phục. Máy mới cần `npx playwright install chromium`.
+- `950bf07` **S7 Trợ lý AI** (`/assistant`): khung chat chiếm trọn màn giữa top nav và tab bar (desktop: cột 720px); màn chào + 3 chip gợi ý (bấm là gửi), bong bóng, 3 chấm đang trả lời, lỗi "Trợ lý đang bận…" + **Gửi lại**, ô nhập tự giãn tối đa 4 dòng (Enter gửi, Shift+Enter xuống dòng), nút "↓ Tin mới", nút "Cuộc trò chuyện mới". **Hội thoại dùng chung** giữa tab và nút chat nổi (`src/lib/chatStore.ts` + `components/chat/useChat.ts`, lưu `sessionStorage` key `roombook:chat`); nút nổi ẩn trên `/assistant`. `BOOKINGS_CHANGED_EVENT` giờ định nghĩa ở `components/chat/useChat.ts` (`ChatWidget` vẫn re-export). 10 unit test store + 4 E2E (giả lập `/api/chat`).
 - Nhánh đã push lên `origin/feature/booking-ui` (chưa tạo PR).
 
 **Đang làm**
-- Không có việc dở. Đã push `feature/booking-ui` (chưa tạo PR).
+- Không có việc dở. Commit `950bf07` **chưa push**; chưa tạo PR.
 
 **Tiếp theo**
-1. S7 trang Trợ lý AI toàn màn hình (tab `/assistant`) – dùng chung logic gửi tin với `ChatWidget`.
-2. Tạo PR `feature/booking-ui` → `main` (chạy skill `pre-pr-review`).
+1. Tạo PR `feature/booking-ui` → `main` (chạy skill `pre-pr-review`).
+2. Thẻ rich message trong chat (thẻ phòng trống "Xem lịch"/"Đặt", thẻ xác nhận đặt) – **chờ B** trả dữ liệu có cấu trúc.
 3. Nếu còn giờ: S5/S6 huỷ đặt, lọc tiện ích, deploy Vercel.
 
 **Vướng mắc / cần người B**
 - `ChatWidget.tsx` đã được A sửa class/vị trí (commit `6ed4953`) – B **pull nhánh này trước khi sửa widget** để tránh xung đột.
+- **S7 thẻ rich message cần B:** `/api/chat` hiện chỉ trả text. Đề xuất thêm field tuỳ chọn `cards` vào response, ví dụ `{ type: "rooms", date, start, end, rooms: Room[] }` (từ kết quả `findAvailableRooms`) và `{ type: "confirm", booking: NewBooking }` (khi chatbot hỏi xác nhận trước `createBooking`); và `bookingCreated` trả `Booking` thay vì `true` để A lưu id "Của bạn". A sẽ vẽ thẻ khi có field này.
 - Chưa thử chatbot thật vì máy A chưa có `GEMINI_API_KEY` trong `.env`.
 
 ## Người B – Logic & AI (`feature/booking-api`, `feature/chatbot`)
@@ -36,14 +38,14 @@ _Mục này do A ghi lại từ lịch sử `origin/main` – B vui lòng cập 
 - API: `GET /api/rooms`, `GET /api/bookings?date=`, `POST /api/bookings`, `DELETE /api/bookings/[id]` + unit test.
 - Chatbot chuyển sang **Gemini** (`@google/genai`), `POST /api/chat` với function calling + `ChatWidget` nổi góc dưới phải.
 
-## Kiểm tra gần nhất (nhánh `feature/booking-ui`, commit `bc7607e`)
+## Kiểm tra gần nhất (nhánh `feature/booking-ui`, commit `950bf07`)
 
 | Lệnh | Kết quả |
 |---|---|
 | `npm run lint` | ✅ không lỗi |
-| `npm test` | ✅ 126/126 (6 file) |
+| `npm test` | ✅ 136/136 (7 file) |
 | `npm run build` | ✅ (chạy trong `test:e2e`) |
-| `npm run test:e2e` | ✅ 6/6 (3 test × desktop + mobile) |
+| `npm run test:e2e` | ✅ 14/14 (7 test × desktop + mobile) |
 
 ## Thoả thuận giữa hai người
 
