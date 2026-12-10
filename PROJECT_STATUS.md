@@ -1,28 +1,30 @@
 # Trạng thái dự án RoomBook
 
-_Cập nhật: 2026-12-10 15:21 · Mốc timeline: 0:15–1:00 (UI danh sách phòng + lịch với mock data) – **hơi chậm**: S1 xong, S2 Lịch chưa bắt đầu vì đã dành thời gian cho thiết kế (guideline, flows, screens, Stitch)._
+_Cập nhật: 2026-12-10 15:51 · Mốc timeline: 0:15–1:00 (UI danh sách phòng + lịch) – **đã xong** S1 + S2 với API thật; vẫn **hơi chậm** vì S3 Form đặt phòng (mốc 1:00–1:30) chưa bắt đầu. Nếu thiếu giờ: cắt theo thứ tự bỏ huỷ đặt (S5/S6) → lọc tiện ích → deploy._
 
 ## Người A – Frontend & Design (`feature/booking-ui`)
 
 **Đã xong**
-- `f2a8d59` Thiết kế: `design/guideline.md` (nguyên tắc Vibe Design bài 8), `design/flows.md` (7 luồng), `design/screens.md` (7 màn hình). Stitch project **RoomBook** + design system "Calm Campus"; đã sinh S2, S3, S7 (S1 bị timeout, chưa xác nhận có trên Stitch).
-- `f2a8d59` Token Tailwind v4 trong `@theme` (`src/app/globals.css`), **khoá bảng màu mặc định**; font Be Vietnam Pro; trang `/styleguide`.
-- `6110b31` Khung app (top nav ≥768px, bottom tab bar mobile), component `Button`, `Chip`, `Icon`, `Skeleton`, `StateMessage`; **S1 Danh sách phòng** (thẻ phòng, thanh 14 khung, lọc, skeleton/empty/error); `src/lib/schedule.ts` + `format.ts` có unit test; `src/lib/api.ts` dùng mock.
-- `e0ecaef` Skill `wrap-up`.
-- Đã chạy thử S1 trên Chromium (desktop): hiển thị đúng, lọc "≤ 8 người" chạy đúng. **Chưa kiểm tra khổ mobile 375px.**
+- `f2a8d59` Thiết kế: `design/guideline.md`, `design/flows.md`, `design/screens.md`; Stitch project **RoomBook** + design system "Calm Campus".
+- `f2a8d59` Token Tailwind v4 trong `@theme` (`src/app/globals.css`), khoá bảng màu mặc định; font Be Vietnam Pro; trang `/styleguide`.
+- `6110b31` Khung app (top nav, bottom tab bar), `Button`, `Chip`, `Icon`, `Skeleton`, `StateMessage`; **S1 Danh sách phòng**.
+- `6ed4953` **Merge `origin/main` (PR #1 của B)**: giữ token Calm Campus; `ChatWidget` đã đổi sang token mới + icon SVG; trên mobile nút chat nằm trên bottom tab bar; `api.ts` **mặc định gọi API thật** (mock chỉ bật khi `NEXT_PUBLIC_USE_MOCK=true`); S1 tính "hôm nay" bằng `vietnamNow`.
+- `152594e` **S2 Lịch theo ngày** (`/calendar?date=&room=`): dải 7 ngày (CN khoá), chip phòng, chú thích, 14 slot (mobile/tablet) hoặc lưới phòng × giờ (≥1024px), khối liền cho lượt nhiều tiếng, "Của bạn", vạch giờ hiện tại, chọn 1–4 tiếng liền kề, thanh hành động dính đáy; skeleton / lỗi + Thử lại / CN đóng cửa / phòng kín lịch / ngày đã qua; tự tải lại khi chatbot đặt phòng. Logic thuần `nextDays`, `toggleSlot`, `getSlotBlocks` trong `src/lib/schedule.ts` + 14 unit test.
+- Đã chạy thử trên Chromium với API thật ở 375 / 768 / 1280px: S1 tải đúng, khung chat không đè tab bar, S2 hiển thị và chọn slot đúng, giới hạn 4 tiếng báo lỗi đúng, POST trùng giờ trả 409.
+- Nhánh đã push lên `origin/feature/booking-ui` (chưa tạo PR).
 
 **Đang làm**
-- Không có việc dở.
+- Không có việc dở. Nút **"Đặt phòng"** trên thanh hành động S2 chưa làm gì khi bấm (`TODO(S3)` trong `src/components/calendar/CalendarView.tsx`).
 
 **Tiếp theo**
-1. Merge `origin/main` (PR #1 của B) vào `feature/booking-ui` và xử lý xung đột (xem Vướng mắc).
-2. Tắt mock (`NEXT_PUBLIC_USE_MOCK=false`) – API thật đã có, shape khớp với `src/lib/api.ts`.
-3. S2 Lịch theo ngày → S3 Form đặt phòng (Field, Sheet, Toast) → E2E Playwright (đặt thành công, đặt trùng).
+1. S3 Form đặt phòng (`Sheet`, `Field`, `Stepper`, `Toast`) nối `POST /api/bookings`; lưu id vừa tạo bằng `addMyBookingId` (`src/lib/myBookings.ts`); xử lý 409 (F2) và vượt sức chứa (F3).
+2. S4 Đặt thành công + toast.
+3. E2E Playwright: đặt thành công, đặt trùng giờ (testid đã có: `date-strip`, `slot-A101-14`, `open-booking-form`).
+4. S7 trang Trợ lý AI toàn màn hình (tab `/assistant`) – dùng chung logic gửi tin với `ChatWidget`.
 
 **Vướng mắc / cần người B**
-- Merge sẽ xung đột ở `src/app/globals.css`, `src/app/layout.tsx`, `CLAUDE.md`, `.env.example`.
-- `ChatWidget.tsx` của B dùng token `bg-card`, `text-ink`, `text-muted`, `text-on-primary`, `hover:bg-primary-hover` + class mặc định `text-sm`, `shadow-xl`. Token của A đã đổi tên và xoá bảng màu mặc định → sau khi merge widget sẽ mất màu. A sẽ đổi class trong widget sang token mới (hoặc thêm alias) – **B đừng sửa widget song song để tránh xung đột**.
-- Khung chat nổi `fixed bottom-4 right-4` của B **đè lên bottom tab bar** của A trên mobile, và trùng vai trò với tab "Trợ lý AI" trong thiết kế (S7). Cần chốt: (a) giữ widget nổi, bỏ tab Trợ lý AI và nâng widget lên trên tab bar; hoặc (b) mobile dùng tab S7, desktop dùng panel bên phải. A đề xuất (b) theo `design/screens.md`.
+- `ChatWidget.tsx` đã được A sửa class/vị trí (commit `6ed4953`) – B **pull nhánh này trước khi sửa widget** để tránh xung đột.
+- Chưa thử chatbot thật vì máy A chưa có `GEMINI_API_KEY` trong `.env`.
 
 ## Người B – Logic & AI (`feature/booking-api`, `feature/chatbot`)
 
@@ -33,19 +35,20 @@ _Mục này do A ghi lại từ lịch sử `origin/main` – B vui lòng cập 
 - API: `GET /api/rooms`, `GET /api/bookings?date=`, `POST /api/bookings`, `DELETE /api/bookings/[id]` + unit test.
 - Chatbot chuyển sang **Gemini** (`@google/genai`), `POST /api/chat` với function calling + `ChatWidget` nổi góc dưới phải.
 
-## Kiểm tra gần nhất (nhánh `feature/booking-ui`, chưa merge `main`)
+## Kiểm tra gần nhất (nhánh `feature/booking-ui`, commit `152594e`)
 
 | Lệnh | Kết quả |
 |---|---|
 | `npm run lint` | ✅ không lỗi |
-| `npm test` | ✅ 20/20 (2 file) |
-| `npm run build` | ✅ 5 route tĩnh: `/`, `/calendar`, `/assistant`, `/styleguide`, `/_not-found` |
+| `npm test` | ✅ 105/105 (5 file) |
+| `npm run build` | ✅ `/`, `/calendar`, `/assistant`, `/styleguide` tĩnh; 4 route API động |
 | `npm run test:e2e` | chưa có test E2E |
 
 ## Thoả thuận giữa hai người
 
 - **API (đã khớp):** `GET /api/rooms` → `Room[]`; `GET /api/bookings?date=YYYY-MM-DD` → `Booking[]` (400 nếu sai định dạng); `POST /api/bookings` → 201 `Booking` / 409 trùng giờ / 400 dữ liệu sai, body lỗi `{ error }`; `DELETE /api/bookings/:id` → 204 / 404 / 409.
-- **Chat:** `POST /api/chat` body `{ messages: [{ role, content }] }` → `{ reply, bookingCreated }`. UI cần làm mới lịch khi `bookingCreated` có giá trị.
-- **Biến môi trường:** `NEXT_PUBLIC_USE_MOCK` (A, mặc định `true`), `GEMINI_API_KEY`, `GEMINI_MODEL` (B). `ANTHROPIC_API_KEY` không còn dùng.
+- **Chat:** `POST /api/chat` body `{ messages: [{ role, content }] }` → `{ reply, bookingCreated }`. Khi `bookingCreated` có giá trị, `ChatWidget` phát sự kiện `roombook:bookings-changed` (`BOOKINGS_CHANGED_EVENT`); S2 nghe sự kiện này để tải lại lịch.
+- **Giao diện chat (đã chốt): giữ cả hai** – nút chat nổi trên mọi trang **và** tab "Trợ lý AI" (S7 toàn màn hình). Trang có thanh dính đáy đặt biến CSS `--chat-lift` trên `<html>` để nâng nút chat.
+- **Biến môi trường:** `NEXT_PUBLIC_USE_MOCK` (A, **mặc định `false`** = API thật; `true` = mock), `GEMINI_API_KEY`, `GEMINI_MODEL` (B). `ANTHROPIC_API_KEY` không còn dùng.
 - **Design token:** chỉ dùng token trong `src/app/globals.css` (bảng màu mặc định Tailwind đã bị xoá). Danh sách token: xem `/styleguide` hoặc skill `design-system`.
-- **"Của bạn":** chưa có đăng nhập → lượt đặt của người dùng hiện tại nhận diện bằng id lưu trong `localStorage` (phía UI).
+- **"Của bạn":** chưa có đăng nhập → id lượt đặt của người dùng lưu trong `localStorage` key `roombook:my-bookings` (`src/lib/myBookings.ts`). Chatbot đặt phòng hiện **chưa** được đánh dấu "Của bạn" vì `/api/chat` chưa trả id – nếu B trả `bookingCreated` là `Booking` thì A sẽ lưu id.
