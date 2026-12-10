@@ -269,7 +269,8 @@ export function CalendarView() {
         </>
       )}
 
-      {selection && !form && <StickyActionBar selection={selection} hint={hint} onBook={openBookingForm} />}
+      {/* Giữ thanh khi form mở (nằm dưới lớp nền mờ) để đóng form thì focus quay lại nút "Đặt phòng". */}
+      {selection && <StickyActionBar selection={selection} hint={hint} onBook={openBookingForm} />}
 
       {form && (
         <BookingSheet
@@ -282,7 +283,7 @@ export function CalendarView() {
         />
       )}
 
-      {toast && <Toast message={toast} onDone={hideToast} data-testid="toast-success" />}
+      {toast && <Toast key={toast} message={toast} onDone={hideToast} data-testid="toast-success" />}
     </main>
   );
 }
