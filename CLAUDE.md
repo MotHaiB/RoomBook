@@ -50,10 +50,11 @@ tests/e2e/          # Playwright
 - Commit theo Conventional Commits: `feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `chore:`.
 - Trước khi tạo PR: `npm run lint && npm test` phải xanh. Dùng skill `pre-pr-review`.
 - PR nhỏ, mô tả rõ làm gì và cách test.
+- Cuối mỗi phiên / trước khi bàn giao: dùng skill `wrap-up` (kiểm tra, dọn, commit, cập nhật `PROJECT_STATUS.md`, soạn tin nhắn bàn giao).
 
 ## Quy tắc code
 - Logic nghiệp vụ để trong `src/lib/` dưới dạng hàm thuần, có unit test (skill `write-tests`).
-- UI chỉ dùng màu/font/spacing của design system (Tailwind v4: token khai báo trong `@theme` ở `src/app/globals.css`) (skill `design-system`). Không hard-code mã màu.
+- UI chỉ dùng token của design system (skill `design-system`). Tailwind v4 nên token nằm trong `@theme` của `src/app/globals.css` (không có `tailwind.config`); bảng màu mặc định đã bị xoá nên chỉ dùng `bg-primary`, `text-text-muted`… Không hard-code mã màu. Quy tắc đầy đủ: `design/guideline.md`, luồng: `design/flows.md`, màn hình: `design/screens.md`, xem token tại `/styleguide`.
 - Không đưa API key vào code. Đọc từ biến môi trường (`GEMINI_API_KEY`, lấy ở Google AI Studio); `.env` đã nằm trong `.gitignore`.
 - Test chatbot không gọi Gemini thật: truyền client giả vào `runChat` (xem `tests/unit/chat.test.ts`).
 - Giao diện và câu trả lời của chatbot bằng tiếng Việt.
