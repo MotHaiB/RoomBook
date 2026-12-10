@@ -5,7 +5,16 @@ import type {
   GenerateContentParameters,
   GenerateContentResponse,
 } from "@google/genai";
-import { CLOSE_HOUR, DATE_RE, MAX_HOURS, OPEN_HOUR, findAvailableRooms, validateTimeRange } from "./booking";
+import {
+  CLOSE_HOUR,
+  DATE_RE,
+  MAX_HOURS,
+  OPEN_HOUR,
+  TIME_ZONE,
+  findAvailableRooms,
+  validateNotPast,
+  validateTimeRange,
+} from "./booking";
 import type { Booking, NewBooking, Room } from "./types";
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -33,7 +42,6 @@ export type ChatOptions = {
 export type ChatResult = { reply: string; bookingCreated: boolean };
 
 export const DEFAULT_MODEL = "gemini-3.8-flash";
-export const TIME_ZONE = "Asia/Ho_Chi_Minh";
 const MAX_TOOL_ROUNDS = 5;
 const FALLBACK_REPLY = "Xin lỗi, mình chưa trả lời được. Bạn thử hỏi lại nhé.";
 
@@ -96,7 +104,7 @@ export function buildSystemPrompt(now: Date): string {
 Hôm nay là ${today.label} (${today.iso}), múi giờ Việt Nam. Hãy tự quy đổi "hôm nay", "mai", "thứ Sáu này"... thành ngày cụ thể.
 
 Quy tắc:
-- Giờ mở cửa ${OPEN_HOUR}:00–${CLOSE_HOUR}:00, đặt theo khung tròn giờ, mỗi lượt 1–${MAX_HOURS} tiếng.
+- Giờ mở cửa ${OPEN_HOUR}:00–${CLOSE_HOUR}:00, thứ Hai đến thứ Bảy (Chủ nhật đóng cửa), đặt theo khung tròn giờ, mỗi lượt 1–${MAX_HOURS} tiếng. Không đặt được khung giờ đã qua.
 - Muốn biết phòng nào trống, BẮT BUỘC gọi tool findAvailableRooms. Không bao giờ tự đoán hay bịa lịch phòng.
 - Câu hỏi về nội quy: gọi tool getRoomRules và trả lời dựa trên nội dung đó.
 - Đặt phòng: cần đủ phòng, ngày, giờ bắt đầu, giờ kết thúc, số người và tên người đặt; thiếu thì hỏi thêm.
@@ -113,27 +121,30 @@ function toContents(messages: ChatMessage[]): Content[] {
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
-function parseRange(args: Record<string, unknown>): { start: string; end: string } | { error: string } {
+function parseRange(args: Record<string, unknown>, now: Date): { start: string; end: string } | { error: string } {
   const date = str(args.date);
   const start = str(args.start);
   const end = str(args.end);
   if (!DATE_RE.test(date) || !TIME_RE.test(start) || !TIME_RE.test(end))
     return { error: "Cần ngày dạng YYYY-MM-DD và giờ dạng HH:00." };
   const range = { start: `${date}T${start}`, end: `${date}T${end}` };
-  const check = validateTimeRange(range.start, range.end);
-  return check.ok ? range : { error: check.message };
+  const timeCheck = validateTimeRange(range.start, range.end);
+  if (!timeCheck.ok) return { error: timeCheck.message };
+  const pastCheck = validateNotPast(range.start, now);
+  return pastCheck.ok ? range : { error: pastCheck.message };
 }
 
 /** Chạy một tool theo yêu cầu của Gemini. Trả về object JSON gửi lại cho model. */
 export async function executeTool(
   call: FunctionCall,
   deps: ChatDeps,
+  now: Date = new Date(),
 ): Promise<{ result: Record<string, unknown>; bookingCreated: boolean }> {
   const args = (call.args ?? {}) as Record<string, unknown>;
 
   switch (call.name) {
     case "findAvailableRooms": {
-      const range = parseRange(args);
+      const range = parseRange(args, now);
       if ("error" in range) return { result: range, bookingCreated: false };
       const attendees = Number(args.attendees) || 1;
       const [rooms, bookings] = await Promise.all([deps.getRooms(), deps.getBookings()]);
@@ -147,7 +158,7 @@ export async function executeTool(
           result: { error: "Chưa có xác nhận. Hãy nhắc lại thông tin đặt phòng và hỏi người dùng xác nhận trước." },
           bookingCreated: false,
         };
-      const range = parseRange(args);
+      const range = parseRange(args, now);
       if ("error" in range) return { result: range, bookingCreated: false };
       const res = await deps.createBooking({
         roomId: str(args.roomId),
@@ -193,7 +204,7 @@ export async function runChat(messages: ChatMessage[], opts: ChatOptions): Promi
 
     const parts = [];
     for (const call of calls) {
-      const { result, bookingCreated: created } = await executeTool(call, deps);
+      const { result, bookingCreated: created } = await executeTool(call, deps, now);
       bookingCreated ||= created;
       parts.push({ functionResponse: { id: call.id, name: call.name, response: result } });
     }

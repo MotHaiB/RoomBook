@@ -30,7 +30,7 @@ function fakeDeps(initial: Booking[] = existing) {
     getBookings: async () => bookings,
     getRules: async () => "- Không mang đồ ăn vào Phòng Lab máy tính.",
     createBooking: vi.fn(async (input) => {
-      const r = validateBooking(input, rooms.find((x) => x.id === input.roomId), bookings);
+      const r = validateBooking(input, rooms.find((x) => x.id === input.roomId), bookings, NOW);
       if (!r.ok) return r;
       const booking = { id: "new", ...input };
       bookings.push(booking);
@@ -81,6 +81,7 @@ describe("executeTool", () => {
     const { result } = await executeTool(
       { name: "findAvailableRooms", args: { date: "2026-12-11", start: "10:00", end: "11:00", attendees: 5 } },
       deps,
+      NOW,
     );
     expect((result.availableRooms as Room[]).map((r) => r.id)).toEqual(["B202"]);
   });
@@ -89,6 +90,7 @@ describe("executeTool", () => {
     const { result } = await executeTool(
       { name: "findAvailableRooms", args: { date: "2026-12-11", start: "12:00", end: "13:00" } },
       deps,
+      NOW,
     );
     expect((result.availableRooms as Room[]).map((r) => r.id)).toEqual(["A101", "B202"]);
   });
@@ -96,9 +98,11 @@ describe("executeTool", () => {
     ["ngoài giờ mở cửa", { date: "2026-12-11", start: "06:00", end: "08:00" }],
     ["quá 4 tiếng", { date: "2026-12-11", start: "08:00", end: "13:00" }],
     ["sai định dạng ngày", { date: "11/12/2026", start: "08:00", end: "09:00" }],
+    ["vào Chủ nhật", { date: "2026-12-13", start: "08:00", end: "09:00" }],
+    ["khung giờ đã qua", { date: "2026-12-10", start: "07:00", end: "08:00" }],
   ])("findAvailableRooms báo lỗi khi %s", async (_, args) => {
     const { deps } = fakeDeps();
-    const { result } = await executeTool({ name: "findAvailableRooms", args }, deps);
+    const { result } = await executeTool({ name: "findAvailableRooms", args }, deps, NOW);
     expect(result.error).toBeTypeOf("string");
   });
 
@@ -106,7 +110,7 @@ describe("executeTool", () => {
 
   it("createBooking không đặt khi chưa có xác nhận", async () => {
     const { deps, bookings } = fakeDeps();
-    const res = await executeTool({ name: "createBooking", args: { ...bookingArgs, confirmed: false } }, deps);
+    const res = await executeTool({ name: "createBooking", args: { ...bookingArgs, confirmed: false } }, deps, NOW);
     expect(res.bookingCreated).toBe(false);
     expect(res.result.error).toMatch(/xác nhận/);
     expect(deps.createBooking).not.toHaveBeenCalled();
@@ -114,7 +118,7 @@ describe("executeTool", () => {
   });
   it("createBooking đặt được khi đã xác nhận", async () => {
     const { deps, bookings } = fakeDeps();
-    const res = await executeTool({ name: "createBooking", args: { ...bookingArgs, confirmed: true } }, deps);
+    const res = await executeTool({ name: "createBooking", args: { ...bookingArgs, confirmed: true } }, deps, NOW);
     expect(res.bookingCreated).toBe(true);
     expect(bookings.at(-1)).toMatchObject({ roomId: "B202", start: "2026-12-11T14:00", end: "2026-12-11T16:00" });
   });
@@ -123,17 +127,18 @@ describe("executeTool", () => {
     const res = await executeTool(
       { name: "createBooking", args: { ...bookingArgs, roomId: "A101", start: "11:00", end: "13:00", confirmed: true } },
       deps,
+      NOW,
     );
     expect(res).toMatchObject({ bookingCreated: false, result: { code: "CONFLICT" } });
   });
   it("getRoomRules trả nội dung nội quy", async () => {
     const { deps } = fakeDeps();
-    const { result } = await executeTool({ name: "getRoomRules", args: {} }, deps);
+    const { result } = await executeTool({ name: "getRoomRules", args: {} }, deps, NOW);
     expect(result.rules).toContain("đồ ăn");
   });
   it("tool không tồn tại trả lỗi", async () => {
     const { deps } = fakeDeps();
-    const { result } = await executeTool({ name: "deleteEverything", args: {} }, deps);
+    const { result } = await executeTool({ name: "deleteEverything", args: {} }, deps, NOW);
     expect(result.error).toBeTypeOf("string");
   });
 });

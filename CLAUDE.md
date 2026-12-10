@@ -34,11 +34,13 @@ tests/e2e/          # Playwright
 | GET | `/api/rooms` | Danh sách phòng |
 | GET | `/api/bookings?date=YYYY-MM-DD` | Lượt đặt trong ngày |
 | POST | `/api/bookings` | Tạo lượt đặt. Trả 409 nếu trùng giờ, 400 nếu dữ liệu sai |
-| DELETE | `/api/bookings/:id` | Huỷ lượt đặt |
+| DELETE | `/api/bookings/:id` | Huỷ lượt đặt. 204 khi thành công, 404 nếu không tồn tại, 409 nếu còn dưới 30 phút trước giờ bắt đầu |
 | POST | `/api/chat` | Chatbot (Gemini). Body `{ messages: [{ role: "user"\|"assistant", content }] }` → `{ reply, bookingCreated }`. Tools: `findAvailableRooms`, `createBooking`, `getRoomRules` |
 
 ## Quy tắc nghiệp vụ
-- Giờ mở cửa 07:00–21:00, đặt theo bội số 1 tiếng, tối đa 4 tiếng/lượt.
+- Giờ mở cửa 07:00–21:00, thứ Hai đến thứ Bảy (không nhận đặt Chủ nhật), đặt theo bội số 1 tiếng, tối đa 4 tiếng/lượt.
+- Không đặt khung giờ đã qua. Chỉ huỷ được khi còn ít nhất 30 phút trước giờ bắt đầu.
+- "Bây giờ" luôn tính theo giờ Việt Nam (`vietnamNow`), không theo múi giờ của server. Hàm nào phụ thuộc thời gian thì nhận tham số `now` để test cố định được.
 - Hai lượt đặt cùng phòng **trùng** khi `a.start < b.end && b.start < a.end` (chạm biên không tính là trùng).
 - `attendees` không được vượt `capacity`.
 - Chatbot **phải gọi tool** để kiểm tra phòng trống trước khi trả lời; không tự bịa lịch. Trước khi `createBooking`, chatbot nhắc lại phòng + giờ và chờ người dùng xác nhận.

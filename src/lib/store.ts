@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { validateBooking } from "./booking";
+import { canCancel, validateBooking } from "./booking";
 import type { Booking, NewBooking, Room, ValidationResult } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -58,13 +58,19 @@ export function createBooking(input: NewBooking): Promise<CreateBookingResult> {
   });
 }
 
-/** Xoá lượt đặt theo id. Trả về false nếu không tìm thấy. */
-export function deleteBooking(id: string): Promise<boolean> {
+export type DeleteBookingResult =
+  | { ok: true }
+  | { ok: false; code: "NOT_FOUND" | "TOO_LATE"; message: string };
+
+/** Huỷ lượt đặt theo id, chỉ khi còn đủ thời gian trước giờ bắt đầu (canCancel). */
+export function deleteBooking(id: string, now: Date = new Date()): Promise<DeleteBookingResult> {
   return serialized(async () => {
     const bookings = await getBookings();
-    const rest = bookings.filter((b) => b.id !== id);
-    if (rest.length === bookings.length) return false;
-    await saveBookings(rest);
-    return true;
+    const target = bookings.find((b) => b.id === id);
+    if (!target) return { ok: false, code: "NOT_FOUND", message: "Không tìm thấy lượt đặt." };
+    const check = canCancel(target, now);
+    if (!check.ok) return { ok: false, code: "TOO_LATE", message: check.message };
+    await saveBookings(bookings.filter((b) => b.id !== id));
+    return { ok: true };
   });
 }

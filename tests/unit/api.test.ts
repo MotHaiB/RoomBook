@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { parseNewBooking, validateBooking } from "../../src/lib/booking";
+import { canCancel, parseNewBooking, validateBooking } from "../../src/lib/booking";
 import type { Booking, NewBooking, Room } from "../../src/lib/types";
 
 // Store giả trong bộ nhớ – route chạy như thật nhưng không đọc/ghi data/*.json.
@@ -8,21 +8,26 @@ const rooms: Room[] = [
   { id: "B202", name: "Phòng họp nhóm B202", capacity: 6, amenities: [] },
 ];
 let bookings: Booking[] = [];
+// Thứ Năm 10/12/2026, 09:00 giờ Việt Nam. vi.hoisted để dùng được trong vi.mock.
+const { NOW } = vi.hoisted(() => ({ NOW: new Date("2026-12-10T02:00:00Z") }));
 
 vi.mock("../../src/lib/store", () => ({
   getRooms: async () => rooms,
   getBookingsByDate: async (date: string) => bookings.filter((b) => b.start.startsWith(date)),
   createBooking: async (input: NewBooking) => {
-    const r = validateBooking(input, rooms.find((x) => x.id === input.roomId), bookings);
+    const r = validateBooking(input, rooms.find((x) => x.id === input.roomId), bookings, NOW);
     if (!r.ok) return r;
     const booking = { id: `id-${bookings.length + 1}`, ...input };
     bookings.push(booking);
     return { ok: true, booking };
   },
   deleteBooking: async (id: string) => {
-    const before = bookings.length;
+    const target = bookings.find((b) => b.id === id);
+    if (!target) return { ok: false, code: "NOT_FOUND", message: "Không tìm thấy lượt đặt." };
+    const check = canCancel(target, NOW);
+    if (!check.ok) return { ok: false, code: "TOO_LATE", message: check.message };
     bookings = bookings.filter((b) => b.id !== id);
-    return bookings.length < before;
+    return { ok: true };
   },
 }));
 
@@ -107,6 +112,8 @@ describe("POST /api/bookings", () => {
     ["ngoài giờ mở cửa", { ...valid, start: "2026-12-11T20:00", end: "2026-12-11T22:00" }],
     ["quá 4 tiếng", { ...valid, start: "2026-12-11T08:00", end: "2026-12-11T13:00" }],
     ["giờ kết thúc trước giờ bắt đầu", { ...valid, start: "2026-12-11T12:00", end: "2026-12-11T10:00" }],
+    ["đặt vào Chủ nhật", { ...valid, start: "2026-12-13T10:00", end: "2026-12-13T12:00" }],
+    ["đặt khung giờ đã qua", { ...valid, start: "2026-12-10T07:00", end: "2026-12-10T08:00" }],
   ])("trả 400 khi %s", async (_, body) => {
     const res = await post(body);
     expect(res.status).toBe(400);
@@ -119,6 +126,13 @@ describe("DELETE /api/bookings/[id]", () => {
     const res = await del("seed");
     expect(res.status).toBe(204);
     expect(bookings).toEqual([]);
+  });
+  it("trả 409 khi còn dưới 30 phút trước giờ bắt đầu, không xoá", async () => {
+    bookings.push({ id: "soon", roomId: "B202", bookedBy: "Lan", start: "2026-12-10T09:15", end: "2026-12-10T10:00", attendees: 2 });
+    const res = await del("soon");
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/30 phút/);
+    expect(bookings.map((b) => b.id)).toContain("soon");
   });
   it("trả 404 khi không tìm thấy", async () => {
     const res = await del("khong-co");

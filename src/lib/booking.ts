@@ -3,6 +3,8 @@ import type { Booking, NewBooking, Room, ValidationResult } from "./types";
 export const OPEN_HOUR = 7;
 export const CLOSE_HOUR = 21;
 export const MAX_HOURS = 4;
+export const CANCEL_BEFORE_MINUTES = 30;
+export const TIME_ZONE = "Asia/Ho_Chi_Minh";
 
 const toMs = (iso: string) => new Date(iso).getTime();
 
@@ -14,7 +16,26 @@ export function isOverlapping(
   return toMs(a.start) < toMs(b.end) && toMs(b.start) < toMs(a.end);
 }
 
-/** Kiểm tra khung giờ: hợp lệ, tròn giờ, cùng ngày, trong giờ mở cửa, tối đa MAX_HOURS tiếng. */
+/**
+ * Giờ hiện tại ở Việt Nam, dạng Date "giờ địa phương" – cùng hệ quy chiếu với chuỗi start/end
+ * (vốn được parse theo giờ máy). Nhờ vậy so sánh vẫn đúng khi server chạy UTC như trên Vercel.
+ */
+export function vietnamNow(now: Date): Date {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)!.value;
+  return new Date(`${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}:${get("second")}`);
+}
+
+/** Kiểm tra khung giờ: hợp lệ, tròn giờ, cùng ngày, không phải Chủ nhật, trong giờ mở cửa, tối đa MAX_HOURS tiếng. */
 export function validateTimeRange(startIso: string, endIso: string): ValidationResult {
   const start = new Date(startIso);
   const end = new Date(endIso);
@@ -25,6 +46,8 @@ export function validateTimeRange(startIso: string, endIso: string): ValidationR
     return { ok: false, code: "INVALID", message: "Chỉ đặt theo khung tròn giờ." };
   if (start.toDateString() !== end.toDateString())
     return { ok: false, code: "INVALID", message: "Lượt đặt phải nằm trong cùng một ngày." };
+  if (start.getDay() === 0)
+    return { ok: false, code: "INVALID", message: "Phòng chỉ mở cửa từ thứ Hai đến thứ Bảy, không nhận đặt Chủ nhật." };
   if (start.getHours() < OPEN_HOUR || end.getHours() > CLOSE_HOUR)
     return { ok: false, code: "INVALID", message: `Chỉ đặt trong giờ ${OPEN_HOUR}:00–${CLOSE_HOUR}:00.` };
   const hours = (end.getTime() - start.getTime()) / 3_600_000;
@@ -32,16 +55,38 @@ export function validateTimeRange(startIso: string, endIso: string): ValidationR
   return { ok: true };
 }
 
+/** Giờ bắt đầu phải ở tương lai (theo giờ Việt Nam). */
+export function validateNotPast(startIso: string, now: Date): ValidationResult {
+  if (new Date(startIso) <= vietnamNow(now))
+    return { ok: false, code: "INVALID", message: "Không thể đặt khung giờ đã qua." };
+  return { ok: true };
+}
+
+/** Chỉ được huỷ khi còn ít nhất CANCEL_BEFORE_MINUTES phút trước giờ bắt đầu. */
+export function canCancel(booking: Pick<Booking, "start">, now: Date): ValidationResult {
+  const minutesLeft = (new Date(booking.start).getTime() - vietnamNow(now).getTime()) / 60_000;
+  if (minutesLeft < CANCEL_BEFORE_MINUTES)
+    return {
+      ok: false,
+      code: "CONFLICT",
+      message: `Chỉ được huỷ trước giờ bắt đầu ít nhất ${CANCEL_BEFORE_MINUTES} phút.`,
+    };
+  return { ok: true };
+}
+
 export function validateBooking(
   booking: NewBooking,
   room: Room | undefined,
   existing: Booking[],
+  now: Date = new Date(),
 ): ValidationResult {
   if (!room) return { ok: false, code: "INVALID", message: "Phòng không tồn tại." };
   if (!booking.bookedBy?.trim()) return { ok: false, code: "INVALID", message: "Vui lòng nhập tên người đặt." };
 
   const timeCheck = validateTimeRange(booking.start, booking.end);
   if (!timeCheck.ok) return timeCheck;
+  const pastCheck = validateNotPast(booking.start, now);
+  if (!pastCheck.ok) return pastCheck;
 
   if (booking.attendees < 1 || booking.attendees > room.capacity)
     return { ok: false, code: "INVALID", message: `Số người phải từ 1 đến ${room.capacity}.` };
